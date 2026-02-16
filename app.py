@@ -37,14 +37,14 @@ TEMPLATE_PATH = "templates/prd_template.yaml"
 
 
 @slack_app.command("/validate-prd")
-def handle_validate_command(ack, command, say, client):
+def handle_validate_command(ack, command, respond, client):
     """
     Handles /validate-prd slash command
     
     Parameters (provided by Slack automatically):
         ack: Function to acknowledge command (must call within 3 seconds)
         command: Dictionary containing command data (text, user_name, channel_id)
-        say: Function to post message back to channel
+        respond: Function to post message back (more reliable than say)
         client: Slack API client for advanced features
     """
     
@@ -60,7 +60,7 @@ def handle_validate_command(ack, command, say, client):
         
         # Validate that user provided PRD text
         if not prd_text:
-            say(format_error_message(
+            respond(format_error_message(
                 "Please provide PRD text after the command.\n\n"
                 "*Usage:* `/validate-prd [paste your PRD here]`\n\n"
                 "*Example:*\n"
@@ -78,7 +78,7 @@ def handle_validate_command(ack, command, say, client):
         
         # Run validation using existing validator logic
         validator = PRDValidator(TEMPLATE_PATH)
-        results, score = prd_validator.validate_prd(temp_path)
+        results, score = validator.validate_prd(temp_path)
         
         # Clean up temporary file
         os.unlink(temp_path)
@@ -98,22 +98,21 @@ def handle_validate_command(ack, command, say, client):
             prd_author=user_name
         )
         
-        # Send formatted results back to Slack channel
-        say(formatted_results)
+        # Send formatted results back to Slack channel (use respond instead of say)
+        respond(formatted_results)
         
     except FileNotFoundError:
         # Template file missing (configuration error)
-        say(format_error_message(
+        respond(format_error_message(
             "Configuration error: Template file not found.\n"
             "Please contact the bot administrator."
         ))
     except Exception as e:
         # Catch all other errors and show user-friendly message
-        say(format_error_message(
+        respond(format_error_message(
             f"Unexpected error occurred:\n`{str(e)}`\n\n"
             "Please contact the bot administrator or try again."
         ))
-
 
 @flask_app.route("/slack/events", methods=["POST"])
 def slack_events():
